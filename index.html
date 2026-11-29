@@ -103,6 +103,10 @@
           <span id="soundLabel" class="relative z-10 mt-[-1.5rem] font-display text-lg uppercase tracking-[0.18em] sm:text-xl">Kriá!</span>
         </button>
 
+        <div class="pointer-events-none fixed inset-x-0 bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+6.5rem)] z-30 flex justify-center px-4">
+          <div id="levelToast" role="status" aria-live="polite" class="translate-y-4 rounded-full bg-ink px-5 py-3 text-center text-sm font-bold text-white opacity-0 shadow-xl transition duration-300"></div>
+        </div>
+
         <div id="levelBox" class="absolute bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+3rem)] left-1/2 w-56 -translate-x-1/2 transition-transform duration-300 sm:w-72">
           <div class="mb-1 flex items-baseline justify-between text-[10px] font-bold uppercase tracking-widest text-ink/60 sm:text-xs">
             <span id="levelName">Nível 1 · Curioso</span>
@@ -175,10 +179,11 @@
         }
       };
 
-      // Todos os sons da pasta entram no sorteio, inclusive o marreco original.
+      // Todos os sons de assets/ entram no sorteio. ponytail: lista manual (site estático não lista pasta) — som novo em assets/ precisa entrar aqui.
       const randomPool = [
         ...Object.keys(animals).filter((key) => key !== 'aleatorio').map((key) => animals[key]),
-        { name: 'Marreco', image: './assets/animals/pato.jpg', audio: './sfx_marreco.ogg', label: 'Marreco!' }
+        { name: 'Gemidão', image: animals.aleatorio.image, audio: './assets/gemidao.mp3', label: 'Gemidão!' },
+        { name: 'Tudo burro', image: animals.aleatorio.image, audio: './assets/tudo-burro.mp3', label: 'Tudo burro!' }
       ];
 
       // Níveis estilo clicker: nível N começa em 10·(N-1)² toques somados de todos os bichos.
@@ -233,6 +238,8 @@
       }
 
       let currentLevel = 0;
+      let toastTimer = null;
+      const levelToast = document.querySelector('#levelToast');
       function renderLevel() {
         const total = Object.values(soundCounts).reduce((sum, n) => sum + (Number(n) || 0), 0);
         const level = levelFor(total);
@@ -245,7 +252,10 @@
         levelBar.setAttribute('aria-valuenow', String(progress));
 
         if (currentLevel && level > currentLevel) {
-          counter.textContent = `🎉 Subiu para o nível ${level}: ${title}!`;
+          levelToast.textContent = `🎉 Subiu para o nível ${level}: ${title}!`;
+          levelToast.classList.remove('opacity-0', 'translate-y-4');
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(() => levelToast.classList.add('opacity-0', 'translate-y-4'), 2500);
           levelBox.animate(
             [{ transform: 'translateX(-50%) scale(1)' }, { transform: 'translateX(-50%) scale(1.15)' }, { transform: 'translateX(-50%) scale(1)' }],
             { duration: 450, easing: 'ease-out' }
