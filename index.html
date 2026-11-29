@@ -43,7 +43,11 @@
       <div class="pointer-events-none absolute bottom-[-10rem] right-[-7rem] h-96 w-96 rounded-full bg-emerald-700/20 blur-3xl"></div>
 
       <section class="relative z-10 mx-auto h-full w-full max-w-xl text-center">
-        <nav class="absolute left-1/2 top-[max(.75rem,env(safe-area-inset-top))] flex w-44 -translate-x-1/2 flex-wrap justify-center gap-1 min-[380px]:w-56 min-[380px]:gap-1.5 sm:w-[19.5rem] sm:gap-2" aria-label="Escolha um animal">
+        <button id="modeToggle" type="button" aria-pressed="false" class="absolute right-0 top-[max(.75rem,env(safe-area-inset-top))] z-20 rounded-full border-2 border-white bg-ink px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-white shadow-md transition hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-700 sm:text-xs">🎛️ Pad</button>
+
+        <div id="padGrid" class="absolute inset-x-0 bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+6rem)] top-[calc(max(.75rem,env(safe-area-inset-top))+3.25rem)] hidden grid-cols-2 grid-rows-5 gap-2 sm:grid-cols-5 sm:grid-rows-2 sm:gap-3" aria-label="Pad de sons"></div>
+
+        <nav class="classic-ui absolute left-1/2 top-[max(.75rem,env(safe-area-inset-top))] flex w-44 -translate-x-1/2 flex-wrap justify-center gap-1 min-[380px]:w-56 min-[380px]:gap-1.5 sm:w-[19.5rem] sm:gap-2" aria-label="Escolha um animal">
           <button type="button" data-animal="gaivota" aria-label="Selecionar gaivota" aria-pressed="true" class="animal-selector relative h-8 w-8 rounded-full border-2 border-white shadow-md ring-4 ring-emerald-700 transition hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink min-[380px]:h-10 min-[380px]:w-10 sm:h-14 sm:w-14">
             <img src="./assets/animals/gaivota.jpg" alt="Gaivota" class="h-full w-full rounded-full object-cover" />
             <span data-count-for="gaivota" class="sound-count absolute -right-1 -top-1 z-20 hidden min-w-4 rounded-full bg-ink px-1 text-[9px] font-bold leading-4 text-white">0</span>
@@ -86,7 +90,7 @@
           </button>
         </nav>
 
-        <header class="absolute inset-x-0 top-[5.5rem] min-[380px]:top-[7rem] sm:top-[9rem]">
+        <header class="classic-ui absolute inset-x-0 top-[5.5rem] min-[380px]:top-[7rem] sm:top-[9rem]">
           <p class="mb-2 text-[10px] font-bold uppercase tracking-[0.35em] text-ink/55 sm:text-xs">Aperte sem moderação</p>
           <h1 id="pageTitle" class="font-display text-3xl uppercase leading-none sm:text-5xl">Botão Gaivota</h1>
           <p id="pageDescription" class="mx-auto mt-2 hidden max-w-sm text-sm font-medium text-ink/60 min-[380px]:block">Cada toque solta um novo grito e corta o som anterior.</p>
@@ -96,7 +100,7 @@
           id="soundButton"
           type="button"
           aria-label="Tocar som da gaivota"
-          class="group absolute left-1/2 top-1/2 grid aspect-square w-[min(58vw,34svh,17rem)] -translate-x-1/2 -translate-y-1/2 touch-pan-y select-none place-items-center overflow-hidden rounded-full border-[10px] border-amber-100 bg-duck shadow-button outline-none transition duration-100 hover:brightness-105 focus-visible:ring-4 focus-visible:ring-emerald-700 focus-visible:ring-offset-4 focus-visible:ring-offset-cream active:translate-y-[calc(-50%+14px)] active:shadow-pressed sm:w-[min(68vw,34svh,17rem)]"
+          class="classic-ui group absolute left-1/2 top-1/2 grid aspect-square w-[min(58vw,34svh,17rem)] -translate-x-1/2 -translate-y-1/2 touch-pan-y select-none place-items-center overflow-hidden rounded-full border-[10px] border-amber-100 bg-duck shadow-button outline-none transition duration-100 hover:brightness-105 focus-visible:ring-4 focus-visible:ring-emerald-700 focus-visible:ring-offset-4 focus-visible:ring-offset-cream active:translate-y-[calc(-50%+14px)] active:shadow-pressed sm:w-[min(68vw,34svh,17rem)]"
         >
           <span id="ripple" class="pointer-events-none absolute h-24 w-24 rounded-full bg-white/60 opacity-0"></span>
           <img id="centerAnimal" src="./assets/animals/gaivota.jpg" alt="Gaivota" class="relative z-10 aspect-square w-[58%] rounded-full border-4 border-white/70 object-cover shadow-lg transition-transform duration-150 group-hover:rotate-[-3deg] group-active:scale-90" />
@@ -125,6 +129,9 @@
     </main>
 
     <script>
+      const emojiImage = (emoji, color) =>
+        `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='${color}'/><text x='50' y='68' font-size='56' text-anchor='middle'>${emoji}</text></svg>`)}`;
+
       const animals = {
         gaivota: {
           name: 'Gaivota', image: './assets/animals/gaivota.jpg', audio: './assets/gaivota.mp3?v=20261117-4',
@@ -172,8 +179,8 @@
           ready: 'Pronto para gritar', singular: 'grito', plural: 'gritos'
         },
         aleatorio: {
-          name: 'Aleatório', image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23ef4444'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle'%3E%F0%9F%8E%B2%3C/text%3E%3C/svg%3E",
-          audio: '', label: '???',
+          name: 'Aleatório', image: emojiImage('🎲', '#ef4444'),
+          audio: '', label: '',
           description: '⚠️ Cuidado: cada toque sorteia qualquer som. Abaixe o volume!',
           ready: '⚠️ Cuidado: som surpresa', singular: 'surpresa', plural: 'surpresas'
         }
@@ -181,9 +188,10 @@
 
       // Todos os sons de assets/ entram no sorteio. ponytail: lista manual (site estático não lista pasta) — som novo em assets/ precisa entrar aqui.
       const randomPool = [
-        ...Object.keys(animals).filter((key) => key !== 'aleatorio').map((key) => animals[key]),
-        { name: 'Gemidão', image: animals.aleatorio.image, audio: './assets/gemidao.mp3', label: 'Gemidão!' },
-        { name: 'Tudo burro', image: animals.aleatorio.image, audio: './assets/tudo-burro.mp3', label: 'Tudo burro!' }
+        ...Object.keys(animals).filter((key) => key !== 'aleatorio').map((key) => ({ key, ...animals[key] })),
+        // Exclusivos do aleatório: não têm botão nem pad próprio.
+        { key: 'gemidao', audio: './assets/gemidao.mp3' },
+        { key: 'tudo-burro', audio: './assets/tudo-burro.mp3' }
       ];
 
       // Níveis estilo clicker: nível N começa em 10·(N-1)² toques somados de todos os bichos.
@@ -208,10 +216,9 @@
       const levelBar = document.querySelector('#levelBar');
       const levelFill = document.querySelector('#levelFill');
       const selectors = document.querySelectorAll('.animal-selector');
-      const countBadges = document.querySelectorAll('.sound-count');
-      const countBadgesByAnimal = new Map(
-        [...countBadges].map((badge) => [badge.dataset.countFor, badge])
-      );
+      const modeToggle = document.querySelector('#modeToggle');
+      const padGrid = document.querySelector('#padGrid');
+      const classicUi = document.querySelectorAll('.classic-ui');
       const animalOrder = Object.keys(animals);
       let selectedAnimal = 'gaivota';
       const audio = new Audio(animals[selectedAnimal].audio);
@@ -230,11 +237,11 @@
       }
 
       function renderSoundCount(key) {
-        const badge = countBadgesByAnimal.get(key);
-        if (!badge) return;
         const count = Number(soundCounts[key]) || 0;
-        badge.textContent = count.toLocaleString('pt-BR');
-        badge.classList.toggle('hidden', count === 0);
+        document.querySelectorAll(`[data-count-for="${key}"]`).forEach((badge) => {
+          badge.textContent = count.toLocaleString('pt-BR');
+          badge.classList.toggle('hidden', count === 0);
+        });
       }
 
       let currentLevel = 0;
@@ -333,10 +340,7 @@
         audio.pause();
         if (selectedAnimal === 'aleatorio') {
           const pick = randomPool[Math.floor(Math.random() * randomPool.length)];
-          audio.src = pick.audio;
-          centerAnimal.src = pick.image;
-          centerAnimal.alt = pick.name;
-          soundLabel.textContent = pick.label;
+          audio.src = pick.audio; // só toca: não revela qual som saiu
         }
         audio.currentTime = 0;
         audio.volume = 1;
@@ -396,7 +400,51 @@
         }
       });
       window.addEventListener('pagehide', persistSoundCounts, { passive: true });
-      countBadges.forEach((badge) => renderSoundCount(badge.dataset.countFor));
+      // Modo pad: um botão por som (cada pad tem seu próprio áudio) + pad aleatório.
+      const padAudios = new Map();
+      let currentPadAudio = null;
+      const pads = Object.keys(animals).map((key) => ({ key, ...animals[key] }));
+
+      function playPad(pad) {
+        const pick = pad.key === 'aleatorio' ? randomPool[Math.floor(Math.random() * randomPool.length)] : pad;
+        if (!padAudios.has(pick.key)) padAudios.set(pick.key, new Audio(pick.audio));
+        audio.pause();
+        currentPadAudio?.pause();
+        currentPadAudio = padAudios.get(pick.key);
+        currentPadAudio.currentTime = 0;
+        currentPadAudio.play().catch(() => {
+          counter.textContent = 'Toque novamente para liberar o som';
+        });
+        counter.textContent = pad.key === 'aleatorio' ? '🎲' : pick.label;
+        recordSoundPlay(pad.key);
+      }
+
+      pads.forEach((pad) => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.setAttribute('aria-label', `Tocar ${pad.name}`);
+        el.className = `relative min-h-0 overflow-hidden rounded-2xl border-4 shadow-[0_6px_0_#a85e21] transition duration-75 active:translate-y-1 active:shadow-[0_2px_0_#a85e21] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-700 ${pad.key === 'aleatorio' ? 'border-red-200 bg-red-500' : 'border-amber-100 bg-duck'}`;
+        el.innerHTML = `
+          <img src="${pad.image}" alt="" class="absolute inset-0 h-full w-full object-cover" />
+          ${pad.key === 'aleatorio' ? '' : `<span class="absolute inset-x-0 bottom-0 bg-ink/75 px-1 py-1 font-display text-[11px] uppercase leading-tight text-white sm:text-sm">${pad.name}</span>`}
+          <span data-count-for="${pad.key}" class="sound-count absolute right-1 top-1 hidden rounded-full bg-ink px-1.5 text-[10px] font-bold leading-4 text-white">0</span>`;
+        el.addEventListener('click', () => playPad(pad));
+        padGrid.append(el);
+      });
+
+      modeToggle.addEventListener('click', () => {
+        const padMode = padGrid.classList.toggle('hidden') === false;
+        padGrid.classList.toggle('grid', padMode);
+        classicUi.forEach((el) => el.classList.toggle('hidden', padMode));
+        modeToggle.setAttribute('aria-pressed', String(padMode));
+        modeToggle.textContent = padMode ? '🔘 Botão' : '🎛️ Pad';
+        audio.pause();
+        currentPadAudio?.pause();
+        document.title = padMode ? 'Pad de Sons' : pageTitle.textContent;
+        counter.textContent = padMode ? 'Modo pad: toque em qualquer som' : animals[selectedAnimal].ready;
+      });
+
+      document.querySelectorAll('.sound-count').forEach((badge) => renderSoundCount(badge.dataset.countFor));
       renderLevel();
     </script>
   </body>
