@@ -80,6 +80,10 @@
             <img src="./assets/animals/tom.jpg" alt="Tom" class="h-full w-full rounded-full object-cover" />
             <span data-count-for="tom" class="sound-count absolute -right-1 -top-1 z-20 hidden min-w-4 rounded-full bg-ink px-1 text-[9px] font-bold leading-4 text-white">0</span>
           </button>
+          <button type="button" data-animal="aleatorio" aria-label="Selecionar som aleatório (cuidado)" title="Aleatório — cuidado!" aria-pressed="false" class="animal-selector relative grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-red-500 text-base shadow-md ring-2 ring-ink/15 transition hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink min-[380px]:h-10 min-[380px]:w-10 min-[380px]:text-xl sm:h-14 sm:w-14 sm:text-2xl">
+            <span aria-hidden="true">🎲</span>
+            <span data-count-for="aleatorio" class="sound-count absolute -right-1 -top-1 z-20 hidden min-w-4 rounded-full bg-ink px-1 text-[9px] font-bold leading-4 text-white">0</span>
+          </button>
         </nav>
 
         <header class="absolute inset-x-0 top-[5.5rem] min-[380px]:top-[7rem] sm:top-[9rem]">
@@ -98,6 +102,16 @@
           <img id="centerAnimal" src="./assets/animals/gaivota.jpg" alt="Gaivota" class="relative z-10 aspect-square w-[58%] rounded-full border-4 border-white/70 object-cover shadow-lg transition-transform duration-150 group-hover:rotate-[-3deg] group-active:scale-90" />
           <span id="soundLabel" class="relative z-10 mt-[-1.5rem] font-display text-lg uppercase tracking-[0.18em] sm:text-xl">Kriá!</span>
         </button>
+
+        <div id="levelBox" class="absolute bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+3rem)] left-1/2 w-56 -translate-x-1/2 transition-transform duration-300 sm:w-72">
+          <div class="mb-1 flex items-baseline justify-between text-[10px] font-bold uppercase tracking-widest text-ink/60 sm:text-xs">
+            <span id="levelName">Nível 1 · Curioso</span>
+            <span id="levelTotal">0</span>
+          </div>
+          <div class="h-2.5 overflow-hidden rounded-full border border-ink/10 bg-white/60" role="progressbar" aria-label="Progresso até o próximo nível" aria-valuemin="0" aria-valuemax="100" id="levelBar">
+            <div id="levelFill" class="h-full w-0 rounded-full bg-emerald-600 transition-[width] duration-200"></div>
+          </div>
+        </div>
 
         <div class="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full border border-ink/10 bg-white/55 px-4 py-2 text-xs font-bold uppercase tracking-widest text-ink/55 backdrop-blur-sm">
           <span id="statusDot" class="h-2 w-2 rounded-full bg-emerald-600"></span>
@@ -152,8 +166,28 @@
           name: 'Tom', image: './assets/animals/tom.jpg', audio: './assets/tom.mp3?v=20261117-7',
           label: 'Aaaah!', description: 'Cada toque solta um novo grito e corta o som anterior.',
           ready: 'Pronto para gritar', singular: 'grito', plural: 'gritos'
+        },
+        aleatorio: {
+          name: 'Aleatório', image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23ef4444'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle'%3E%F0%9F%8E%B2%3C/text%3E%3C/svg%3E",
+          audio: '', label: '???',
+          description: '⚠️ Cuidado: cada toque sorteia qualquer som. Abaixe o volume!',
+          ready: '⚠️ Cuidado: som surpresa', singular: 'surpresa', plural: 'surpresas'
         }
       };
+
+      // Todos os sons da pasta entram no sorteio, inclusive o marreco original.
+      const randomPool = [
+        ...Object.keys(animals).filter((key) => key !== 'aleatorio').map((key) => animals[key]),
+        { name: 'Marreco', image: './assets/animals/pato.jpg', audio: './sfx_marreco.ogg', label: 'Marreco!' }
+      ];
+
+      // Níveis estilo clicker: nível N começa em 10·(N-1)² toques somados de todos os bichos.
+      const levelTitles = [
+        'Curioso', 'Apertador', 'Peão', 'Tratador', 'Vaqueiro', 'Encantador de bichos',
+        'Fazendeiro', 'Barão do curral', 'Lenda do sítio', 'Rei da fazenda', 'Deus do galinheiro'
+      ];
+      const levelStart = (level) => 10 * (level - 1) ** 2;
+      const levelFor = (total) => Math.floor(Math.sqrt(total / 10)) + 1;
 
       const button = document.querySelector('#soundButton');
       const counter = document.querySelector('#counter');
@@ -162,6 +196,12 @@
       const pageDescription = document.querySelector('#pageDescription');
       const centerAnimal = document.querySelector('#centerAnimal');
       const soundLabel = document.querySelector('#soundLabel');
+      const statusDot = document.querySelector('#statusDot');
+      const levelBox = document.querySelector('#levelBox');
+      const levelName = document.querySelector('#levelName');
+      const levelTotal = document.querySelector('#levelTotal');
+      const levelBar = document.querySelector('#levelBar');
+      const levelFill = document.querySelector('#levelFill');
       const selectors = document.querySelectorAll('.animal-selector');
       const countBadges = document.querySelectorAll('.sound-count');
       const countBadgesByAnimal = new Map(
@@ -188,8 +228,30 @@
         const badge = countBadgesByAnimal.get(key);
         if (!badge) return;
         const count = Number(soundCounts[key]) || 0;
-        badge.textContent = count > 999 ? '999+' : String(count);
+        badge.textContent = count.toLocaleString('pt-BR');
         badge.classList.toggle('hidden', count === 0);
+      }
+
+      let currentLevel = 0;
+      function renderLevel() {
+        const total = Object.values(soundCounts).reduce((sum, n) => sum + (Number(n) || 0), 0);
+        const level = levelFor(total);
+        const start = levelStart(level);
+        const progress = Math.round(((total - start) / (levelStart(level + 1) - start)) * 100);
+        const title = levelTitles[Math.min(level - 1, levelTitles.length - 1)];
+        levelName.textContent = `Nível ${level} · ${title}`;
+        levelTotal.textContent = `${total.toLocaleString('pt-BR')} / ${levelStart(level + 1).toLocaleString('pt-BR')}`;
+        levelFill.style.width = `${progress}%`;
+        levelBar.setAttribute('aria-valuenow', String(progress));
+
+        if (currentLevel && level > currentLevel) {
+          counter.textContent = `🎉 Subiu para o nível ${level}: ${title}!`;
+          levelBox.animate(
+            [{ transform: 'translateX(-50%) scale(1)' }, { transform: 'translateX(-50%) scale(1.15)' }, { transform: 'translateX(-50%) scale(1)' }],
+            { duration: 450, easing: 'ease-out' }
+          );
+        }
+        currentLevel = level;
       }
 
       function persistSoundCounts() {
@@ -208,6 +270,7 @@
       function recordSoundPlay(key) {
         soundCounts[key] = (Number(soundCounts[key]) || 0) + 1;
         renderSoundCount(key);
+        renderLevel();
         window.clearTimeout(storageWriteTimer);
         storageWriteTimer = window.setTimeout(persistSoundCounts, 250);
       }
@@ -217,8 +280,10 @@
         selectedAnimal = key;
         const animal = animals[key];
         audio.pause();
-        audio.src = animal.audio;
-        audio.load();
+        if (animal.audio) {
+          audio.src = animal.audio;
+          audio.load();
+        }
         plays = 0;
         pageTitle.textContent = `Botão ${animal.name}`;
         document.title = `Botão ${animal.name}`;
@@ -227,8 +292,10 @@
         centerAnimal.alt = animal.name;
         soundLabel.textContent = animal.label;
         const article = ['sapo', 'pato', 'boi', 'galo', 'grilo', 'tom'].includes(key) ? 'do' : 'da';
-        button.setAttribute('aria-label', `Tocar som ${article} ${animal.name.toLowerCase()}`);
+        button.setAttribute('aria-label', key === 'aleatorio' ? 'Tocar som aleatório' : `Tocar som ${article} ${animal.name.toLowerCase()}`);
         counter.textContent = animal.ready;
+        statusDot.classList.toggle('bg-emerald-600', key !== 'aleatorio');
+        statusDot.classList.toggle('bg-red-500', key === 'aleatorio');
 
         selectors.forEach((selector) => {
           const active = selector.dataset.animal === key;
@@ -254,6 +321,13 @@
 
         // Interrompe a reprodução atual e reinicia o som do começo.
         audio.pause();
+        if (selectedAnimal === 'aleatorio') {
+          const pick = randomPool[Math.floor(Math.random() * randomPool.length)];
+          audio.src = pick.audio;
+          centerAnimal.src = pick.image;
+          centerAnimal.alt = pick.name;
+          soundLabel.textContent = pick.label;
+        }
         audio.currentTime = 0;
         audio.volume = 1;
         audio.play().catch(() => {
@@ -262,7 +336,7 @@
 
         plays += 1;
         const animal = animals[selectedAnimal];
-        counter.textContent = plays === 1 ? `1 ${animal.singular}` : `${plays} ${animal.plural}`;
+        counter.textContent = plays === 1 ? `1 ${animal.singular}` : `${plays.toLocaleString('pt-BR')} ${animal.plural}`;
         recordSoundPlay(selectedAnimal);
 
         const rect = button.getBoundingClientRect();
@@ -313,6 +387,7 @@
       });
       window.addEventListener('pagehide', persistSoundCounts, { passive: true });
       countBadges.forEach((badge) => renderSoundCount(badge.dataset.countFor));
+      renderLevel();
     </script>
   </body>
 </html>
